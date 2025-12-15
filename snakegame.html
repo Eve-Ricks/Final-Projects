@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Christmas Snake Game</title>
+  <style>
+    body {
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: #fff;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      /* Festive gradient background */
+      background: linear-gradient(135deg, #006400, #b30000, #006400);
+      background-size: 600% 600%;
+      animation: gradientBG 20s ease infinite;
+    }
+    @keyframes gradientBG {
+      0% {background-position:0% 50%}
+      50% {background-position:100% 50%}
+      100% {background-position:0% 50%}
+    }
+    h1 {
+      background-color: #b30000;
+      margin: 0;
+      padding: 20px;
+    }
+    #gameContainer {
+      margin: 20px auto;
+      position: relative;
+      width: 600px;   /* smaller board */
+      height: 600px;
+      border: 10px solid #fff; /* thicker border */
+      background-color: #fff;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background-color: #fff;
+    }
+    #controls {
+      margin-top: 15px;
+    }
+    #score {
+      font-size: 1.2em;
+      margin-top: 10px;
+    }
+    label {
+      font-weight: bold;
+    }
+    button {
+      margin: 5px;
+      padding: 8px 15px;
+      font-size: 1em;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      background-color: #b30000;
+      color: #fff;
+    }
+    button:hover {
+      background-color: #006400;
+    }
+    select {
+      margin-left: 10px;
+      padding: 5px;
+      font-size: 1em;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎄 Christmas Snake Game 🎁</h1>
+  <div id="gameContainer">
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+  </div>
+  <div id="controls">
+    <label for="character">Character:</label>
+    <select id="character">
+      <option value="🦌">Reindeer</option>
+      <option value="⛄">Snowman</option>
+    </select>
+    <br><br>
+    <label for="speed">Speed:</label>
+    <input type="range" id="speed" min="50" max="300" value="150">
+    <br><br>
+    <button id="startBtn">Start Game</button>
+    <button id="pauseBtn">Pause</button>
+  </div>
+  <div id="score">Score: 0</div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const box = 30; // grid size
+    let snake, direction, score, food, game;
+    let speed = 150;
+    let paused = false;
+    let characterEmoji = "🦌";
+    const emojis = ["🎁","🎄","🎅","❄️","🥕"];
+
+    document.getElementById("character").addEventListener("change", e => {
+      characterEmoji = e.target.value;
+    });
+    document.getElementById("speed").addEventListener("input", e => {
+      speed = e.target.value;
+      if (game) {
+        clearInterval(game);
+        game = setInterval(draw, speed);
+      }
+    });
+    document.getElementById("startBtn").addEventListener("click", initGame);
+    document.getElementById("pauseBtn").addEventListener("click", togglePause);
+    document.addEventListener("keydown", changeDirection);
+
+    function initGame() {
+      snake = [{x: 300, y: 300}];
+      direction = "RIGHT";
+      score = 0;
+      document.getElementById("score").innerText = "Score: " + score;
+      food = randomFood();
+      paused = false;
+      clearInterval(game);
+      game = setInterval(draw, speed);
+    }
+
+    function togglePause() {
+      if (!game) return;
+      paused = !paused;
+      document.getElementById("pauseBtn").innerText = paused ? "Resume" : "Pause";
+    }
+
+    function changeDirection(event) {
+      if (event.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+      else if (event.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+      else if (event.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+      else if (event.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+    }
+
+    function randomFood() {
+      return {
+        x: Math.floor(Math.random() * (canvas.width/box)) * box,
+        y: Math.floor(Math.random() * (canvas.height/box)) * box,
+        emoji: emojis[Math.floor(Math.random() * emojis.length)]
+      };
+    }
+
+    function draw() {
+      if (paused) return;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw snake
+      ctx.font = "28px Arial";
+      for (let i = 0; i < snake.length; i++) {
+        ctx.fillText(characterEmoji, snake[i].x + 4, snake[i].y + 24);
+      }
+
+      // Draw food
+      ctx.fillText(food.emoji, food.x + 4, food.y + 24);
+
+      // Snake movement
+      let snakeX = snake[0].x;
+      let snakeY = snake[0].y;
+      if (direction === "LEFT") snakeX -= box;
+      if (direction === "UP") snakeY -= box;
+      if (direction === "RIGHT") snakeX += box;
+      if (direction === "DOWN") snakeY += box;
+
+      // Collision with walls
+      if (snakeX < 0 || snakeY < 0 || snakeX >= canvas.width || snakeY >= canvas.height) {
+        clearInterval(game);
+        alert("Game Over! Final Score: " + score);
+        return;
+      }
+
+      // Eat food
+      if (snakeX === food.x && snakeY === food.y) {
+        score++;
+        document.getElementById("score").innerText = "Score: " + score;
+        if (score >= 35) {
+          clearInterval(game);
+          alert("⭐ YOU WIN! ⭐ Final Score: " + score);
+          return;
+        }
+        food = randomFood();
+      } else {
+        snake.pop();
+      }
+
+      let newHead = {x: snakeX, y: snakeY};
+
+      // Collision with self
+      for (let i = 0; i < snake.length; i++) {
+        if (snake[i].x === newHead.x && snake[i].y === newHead.y) {
+          clearInterval(game);
+          alert("Game Over! Final Score: " + score);
+          return;
+        }
+      }
+
+      snake.unshift(newHead);
+    }
+  </script>
+</body>
+</html>
